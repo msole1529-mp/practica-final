@@ -1,0 +1,32 @@
+name: Validar Despliegue Inventario
+
+on:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Validar sintaxis de Docker Compose
+        run: docker compose -f infra/compose/docker-compose.yml config
+
+      - name: Construir y levantar contenedores
+        run: docker compose -f infra/compose/docker-compose.yml up -d --build --wait
+
+      - name: Verificar estado de los servicios
+        run: docker compose -f infra/compose/docker-compose.yml ps
+
+      - name: Probar endpoint de salud
+        run: curl -f http://localhost:8090/salud
+
+      - name: Probar endpoint de productos desde MariaDB
+        run: curl -f http://localhost:8090/productos
+
+      - name: Limpiar entorno
+        if: always()
+        run: docker compose -f infra/compose/docker-compose.yml down -v
