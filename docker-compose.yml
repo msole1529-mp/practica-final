@@ -1,0 +1,53 @@
+name: practica-final
+services:
+  api_inventario:
+    build:
+      context: ../../codigo/api
+      dockerfile: ../../infra/docker/Dockerfile
+    container_name: martinez-api
+    ports:
+      - "8090:4000"
+    environment:
+      PORT: 4000
+      DB_HOST: db_inventario
+      DB_USER: operador
+      DB_PASSWORD: op2026
+      DB_NAME: bodega_central
+    depends_on:
+      db_inventario:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:4000/salud && test -f /app/index.js || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - malla_interna
+
+  db_inventario:
+    image: mariadb:11.4
+    container_name: martinez-db
+    environment:
+      MARIADB_ROOT_PASSWORD: root2026
+      MARIADB_DATABASE: bodega_central
+      MARIADB_USER: operador
+      MARIADB_PASSWORD: op2026
+    volumes:
+      - almacen_datos:/var/lib/mysql
+      - ../../sql/inicial.sql:/docker-entrypoint-initdb.d/inicial.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb -h127.0.0.1 -uoperador -pop2026 bodega_central -e 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - malla_interna
+
+volumes:
+  almacen_datos:
+
+networks:
+  malla_interna:
+    driver: bridge
